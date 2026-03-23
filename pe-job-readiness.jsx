@@ -239,16 +239,39 @@ const typeColors = { CERT: "#326ce5", SKILL: "#39ff14", PROJECT: "#ffd700", CARE
 export default function AppleJobReadiness() {
   const [activeTab, setActiveTab] = useState("gap");
   const [selectedGap, setSelectedGap] = useState(null);
-  const [completedMilestones, setCompletedMilestones] = useState({});
-  const [completedCerts, setCompletedCerts] = useState({});
+  const [completedMilestones, setCompletedMilestones] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("pe_milestones")) || {}; }
+    catch { return {}; }
+  });
+  const [completedCerts, setCompletedCerts] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("pe_certs")) || {}; }
+    catch { return {}; }
+  });
 
   const totalMs = plan.reduce((a, p) => a + p.milestones.length, 0);
   const doneMs = Object.values(completedMilestones).filter(Boolean).length;
   const overallGap = Math.round(gaps.reduce((a, g) => a + g.gap, 0) / gaps.length);
   const readiness = 100 - overallGap;
 
-  const toggleMs = (key) => setCompletedMilestones(p => ({ ...p, [key]: !p[key] }));
-  const toggleCert = (name) => setCompletedCerts(p => ({ ...p, [name]: !p[name] }));
+  const toggleMs = (key) => setCompletedMilestones(p => {
+    const next = { ...p, [key]: !p[key] };
+    localStorage.setItem("pe_milestones", JSON.stringify(next));
+    return next;
+  });
+  const resetAll = () => {
+    if (window.confirm("Reset all progress?")) {
+      localStorage.removeItem("pe_milestones");
+      localStorage.removeItem("pe_certs");
+      setCompletedMilestones({});
+      setCompletedCerts({});
+    }
+  };
+
+  const toggleCert = (name) => setCompletedCerts(p => {
+    const next = { ...p, [name]: !p[name] };
+    localStorage.setItem("pe_certs", JSON.stringify(next));
+    return next;
+  });
 
   const tabs = ["gap", "plan", "certs", "portfolio"];
 
@@ -492,7 +515,7 @@ export default function AppleJobReadiness() {
       {/* FOOTER */}
       <div style={{ position: "relative", zIndex: 1, borderTop: "1px solid #0e2030", padding: "9px 28px", display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", background: "#060c14" }}>
         {Object.entries(typeColors).map(([t, c]) => <span key={t} style={{ fontSize: 8, color: c, letterSpacing: "0.08em" }}>■ {t}</span>)}
-        <span style={{ fontSize: 8, color: "#0e2030", marginLeft: "auto" }}>CLICK MILESTONES TO TRACK · CLICK CERTS TO MARK DONE</span>
+        <button onClick={resetAll} style={{ fontSize: 8, color: "#ff3366", background: "transparent", border: "1px solid #ff336633", padding: "2px 8px", cursor: "pointer", fontFamily: "inherit", letterSpacing: "0.1em", marginLeft: "auto" }}>RESET ALL PROGRESS</button>
       </div>
     </div>
   );
